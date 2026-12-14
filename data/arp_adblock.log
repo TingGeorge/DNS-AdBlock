@@ -1,0 +1,66 @@
+DNS 0.0.0.0:5453 | client 192.168.128.5 | 87679 rules
+net.ipv4.ip_forward = 1
+已開啟 IP 轉送與 DNS 轉向（來自 192.168.128.5 的 UDP 53 → 本機 5453），上聯 無
+ARP 偽造 192.168.128.5 ↔ 192.168.128.1，Ctrl+C 停止並恢復
+已阻擋 doubleclick.net.
+已阻擋 doubleclick.net.
+已阻擋 googleadservices.com.
+已阻擋 googlesyndication.com.
+已阻擋 adservice.google.com.
+已阻擋 securepubads.g.doubleclick.net.
+已阻擋 pagead2.googlesyndication.com.
+已阻擋 ad.doubleclick.net.
+已阻擋 ads.pubmatic.com.
+已阻擋 adserver.adtech.de.
+已阻擋 ads.yahoo.com.
+已阻擋 ads.twitter.com.
+已阻擋 ads.linkedin.com.
+已阻擋 ads.reddit.com.
+已阻擋 ads.youtube.com.
+已阻擋 static.ads-twitter.com.
+已阻擋 adclick.g.doubleclick.net.
+已阻擋 googleads.g.doubleclick.net.
+已阻擋 ad.doubleclick.com.
+已阻擋 adform.net.
+已阻擋 doubleclick.net.
+已阻擋 googleadservices.com.
+已阻擋 googlesyndication.com.
+已阻擋 adservice.google.com.
+已阻擋 securepubads.g.doubleclick.net.
+已阻擋 pagead2.googlesyndication.com.
+已阻擋 ad.doubleclick.net.
+已阻擋 ads.pubmatic.com.
+已阻擋 adserver.adtech.de.
+已阻擋 ads.yahoo.com.
+已阻擋 ads.twitter.com.
+已阻擋 ads.linkedin.com.
+已阻擋 ads.reddit.com.
+已阻擋 ads.youtube.com.
+已阻擋 static.ads-twitter.com.
+已阻擋 adclick.g.doubleclick.net.
+已阻擋 googleads.g.doubleclick.net.
+已阻擋 ad.doubleclick.com.
+已阻擋 adform.net.
+已阻擋 doubleclick.net.
+已阻擋 googleadservices.com.
+已阻擋 googlesyndication.com.
+已阻擋 adservice.google.com.
+已阻擋 securepubads.g.doubleclick.net.
+已阻擋 pagead2.googlesyndication.com.
+已阻擋 ad.doubleclick.net.
+已阻擋 ads.pubmatic.com.
+已阻擋 adserver.adtech.de.
+已阻擋 ads.yahoo.com.
+已阻擋 ads.twitter.com.
+已阻擋 ads.linkedin.com.
+已阻擋 ads.reddit.com.
+已阻擋 ads.youtube.com.
+已阻擋 static.ads-twitter.com.
+已阻擋 adclick.g.doubleclick.net.
+已阻擋 googleads.g.doubleclick.net.
+已阻擋 ad.doubleclick.com.
+已阻擋 adform.net.
+net.ipv4.ip_forward = 0
+已關閉 IP 轉送與 DNS 轉向
+DNS 已停止
+已恢復 ARP 表並關閉轉送

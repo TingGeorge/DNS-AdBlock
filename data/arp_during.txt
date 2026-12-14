@@ -1,0 +1,1 @@
+192.168.128.1 dev enp0s2 lladdr 52:54:00:27:97:34 REACHABLE 

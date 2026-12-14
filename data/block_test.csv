@@ -1,0 +1,121 @@
+round,category,domain,answer,result
+1,ad,doubleclick.net,0.0.0.0,blocked
+1,ad,googleadservices.com,0.0.0.0,blocked
+1,ad,googlesyndication.com,0.0.0.0,blocked
+1,ad,adservice.google.com,0.0.0.0,blocked
+1,ad,securepubads.g.doubleclick.net,0.0.0.0,blocked
+1,ad,pagead2.googlesyndication.com,0.0.0.0,blocked
+1,ad,ad.doubleclick.net,0.0.0.0,blocked
+1,ad,ads.pubmatic.com,0.0.0.0,blocked
+1,ad,adserver.adtech.de,0.0.0.0,blocked
+1,ad,ads.yahoo.com,0.0.0.0,blocked
+1,ad,ads.twitter.com,0.0.0.0,blocked
+1,ad,ads.linkedin.com,0.0.0.0,blocked
+1,ad,ads.reddit.com,0.0.0.0,blocked
+1,ad,ads.youtube.com,0.0.0.0,blocked
+1,ad,ads.facebook.com,www.facebook.com. star-mini.c10r.facebook.com. 57.144.92.1,allowed
+1,ad,static.ads-twitter.com,0.0.0.0,blocked
+1,ad,adclick.g.doubleclick.net,0.0.0.0,blocked
+1,ad,googleads.g.doubleclick.net,0.0.0.0,blocked
+1,ad,ad.doubleclick.com,0.0.0.0,blocked
+1,ad,adform.net,0.0.0.0,blocked
+1,normal,example.com,104.20.23.154 172.66.147.243,allowed
+1,normal,www.google.com,142.251.153.119 142.251.156.119 142.251.155.119 142.251.157.119 142.251.154.119 142.251.151.119 142.251.152.119 142.251.150.119,allowed
+1,normal,www.wikipedia.org,dyna.wikimedia.org. 103.102.166.224,allowed
+1,normal,github.com,20.27.163.208,allowed
+1,normal,www.python.org,dualstack.python.map.fastly.net. 167.82.48.223,allowed
+1,normal,www.apple.com,www-apple-com.v.aaplimg.com. www.apple.com.edgekey.net. e6858.dsce9.akamaiedge.net. 23.45.197.53,allowed
+1,normal,www.microsoft.com,www.microsoft.com-c-3.edgekey.net. e13678.dscb.akamaiedge.net. 23.46.90.101,allowed
+1,normal,www.mozilla.org,www-mozilla.fastly-edge.com. 151.101.195.19 151.101.131.19 151.101.67.19 151.101.3.19,allowed
+1,normal,www.cloudflare.com,104.16.124.96 104.16.123.96,allowed
+1,normal,www.bbc.com,www.bbc.com.pri.bbc.com. bbc.map.fastly.net. 151.101.64.81 151.101.0.81 151.101.128.81 151.101.192.81,allowed
+1,normal,www.cna.com.tw,34.160.71.205,allowed
+1,normal,udn.com,23.46.89.50,allowed
+1,normal,news.ltn.com.tw,3.169.137.42 3.169.137.83 3.169.137.127 3.169.137.27,allowed
+1,normal,www.youtube.com,142.251.151.4 142.251.153.4 142.251.150.4 142.251.156.4 142.251.152.4 142.251.155.4 142.251.154.4 142.251.157.4,allowed
+1,normal,www.nytimes.com,www.prd.map.nytimes.com. www.prd.map.nytimes.xovr.nyt.net. nytimes.map.fastly.net. 151.101.65.164 151.101.129.164 151.101.193.164 151.101.1.164,allowed
+1,normal,www.reddit.com,reddit.map.fastly.net. 151.101.65.140 151.101.129.140 151.101.193.140 151.101.1.140,allowed
+1,normal,www.amazon.com,tp.47cf2c8c9-frontier.amazon.com. cf.47cf2c8c9-frontier.amazon.com. 54.192.251.10,allowed
+1,normal,www.yahoo.com,me-ycpi-cf-www.g06.yahoodns.net. 180.222.109.251 180.222.109.252,allowed
+1,normal,www.kernel.org,dualstack.m.sni.global.fastly.net. 167.82.49.55,allowed
+1,normal,www.ubuntu.com,185.125.190.20 185.125.190.29 185.125.190.21,allowed
+2,ad,doubleclick.net,0.0.0.0,blocked
+2,ad,googleadservices.com,0.0.0.0,blocked
+2,ad,googlesyndication.com,0.0.0.0,blocked
+2,ad,adservice.google.com,0.0.0.0,blocked
+2,ad,securepubads.g.doubleclick.net,0.0.0.0,blocked
+2,ad,pagead2.googlesyndication.com,0.0.0.0,blocked
+2,ad,ad.doubleclick.net,0.0.0.0,blocked
+2,ad,ads.pubmatic.com,0.0.0.0,blocked
+2,ad,adserver.adtech.de,0.0.0.0,blocked
+2,ad,ads.yahoo.com,0.0.0.0,blocked
+2,ad,ads.twitter.com,0.0.0.0,blocked
+2,ad,ads.linkedin.com,0.0.0.0,blocked
+2,ad,ads.reddit.com,0.0.0.0,blocked
+2,ad,ads.youtube.com,0.0.0.0,blocked
+2,ad,ads.facebook.com,www.facebook.com. star-mini.c10r.facebook.com. 57.144.92.1,allowed
+2,ad,static.ads-twitter.com,0.0.0.0,blocked
+2,ad,adclick.g.doubleclick.net,0.0.0.0,blocked
+2,ad,googleads.g.doubleclick.net,0.0.0.0,blocked
+2,ad,ad.doubleclick.com,0.0.0.0,blocked
+2,ad,adform.net,0.0.0.0,blocked
+2,normal,example.com,172.66.147.243 104.20.23.154,allowed
+2,normal,www.google.com,142.251.150.119 142.251.153.119 142.251.151.119 142.251.154.119 142.251.156.119 142.251.152.119 142.251.155.119 142.251.157.119,allowed
+2,normal,www.wikipedia.org,dyna.wikimedia.org. 103.102.166.224,allowed
+2,normal,github.com,20.27.163.208,allowed
+2,normal,www.python.org,dualstack.python.map.fastly.net. 167.82.48.223,allowed
+2,normal,www.apple.com,www-apple-com.v.aaplimg.com. www.apple.com.edgekey.net. e6858.dsce9.akamaiedge.net. 23.197.225.61,allowed
+2,normal,www.microsoft.com,www.microsoft.com-c-3.edgekey.net. e13678.dscb.akamaiedge.net. 23.46.90.101,allowed
+2,normal,www.mozilla.org,www-mozilla.fastly-edge.com. 151.101.131.19 151.101.3.19 151.101.195.19 151.101.67.19,allowed
+2,normal,www.cloudflare.com,104.16.123.96 104.16.124.96,allowed
+2,normal,www.bbc.com,www.bbc.com.pri.bbc.com. bbc.map.fastly.net. 151.101.128.81 151.101.0.81 151.101.192.81 151.101.64.81,allowed
+2,normal,www.cna.com.tw,34.160.71.205,allowed
+2,normal,udn.com,23.46.89.50,allowed
+2,normal,news.ltn.com.tw,3.169.137.42 3.169.137.27 3.169.137.83 3.169.137.127,allowed
+2,normal,www.youtube.com,142.251.156.4 142.251.157.4 142.251.153.4 142.251.155.4 142.251.152.4 142.251.154.4 142.251.151.4 142.251.150.4,allowed
+2,normal,www.nytimes.com,www.prd.map.nytimes.com. www.prd.map.nytimes.xovr.nyt.net. nytimes.map.fastly.net. 151.101.193.164 151.101.1.164 151.101.65.164 151.101.129.164,allowed
+2,normal,www.reddit.com,reddit.map.fastly.net. 151.101.65.140 151.101.1.140 151.101.193.140 151.101.129.140,allowed
+2,normal,www.amazon.com,tp.47cf2c8c9-frontier.amazon.com. cf.47cf2c8c9-frontier.amazon.com. 54.192.251.10,allowed
+2,normal,www.yahoo.com,me-ycpi-cf-www.g06.yahoodns.net. 180.222.109.252 180.222.109.251,allowed
+2,normal,www.kernel.org,dualstack.m.sni.global.fastly.net. 167.82.49.55,allowed
+2,normal,www.ubuntu.com,185.125.190.29 185.125.190.20 185.125.190.21,allowed
+3,ad,doubleclick.net,0.0.0.0,blocked
+3,ad,googleadservices.com,0.0.0.0,blocked
+3,ad,googlesyndication.com,0.0.0.0,blocked
+3,ad,adservice.google.com,0.0.0.0,blocked
+3,ad,securepubads.g.doubleclick.net,0.0.0.0,blocked
+3,ad,pagead2.googlesyndication.com,0.0.0.0,blocked
+3,ad,ad.doubleclick.net,0.0.0.0,blocked
+3,ad,ads.pubmatic.com,0.0.0.0,blocked
+3,ad,adserver.adtech.de,0.0.0.0,blocked
+3,ad,ads.yahoo.com,0.0.0.0,blocked
+3,ad,ads.twitter.com,0.0.0.0,blocked
+3,ad,ads.linkedin.com,0.0.0.0,blocked
+3,ad,ads.reddit.com,0.0.0.0,blocked
+3,ad,ads.youtube.com,0.0.0.0,blocked
+3,ad,ads.facebook.com,www.facebook.com. star-mini.c10r.facebook.com. 57.144.92.1,allowed
+3,ad,static.ads-twitter.com,0.0.0.0,blocked
+3,ad,adclick.g.doubleclick.net,0.0.0.0,blocked
+3,ad,googleads.g.doubleclick.net,0.0.0.0,blocked
+3,ad,ad.doubleclick.com,0.0.0.0,blocked
+3,ad,adform.net,0.0.0.0,blocked
+3,normal,example.com,104.20.23.154 172.66.147.243,allowed
+3,normal,www.google.com,142.251.151.119 142.251.157.119 142.251.152.119 142.251.156.119 142.251.155.119 142.251.154.119 142.251.153.119 142.251.150.119,allowed
+3,normal,www.wikipedia.org,dyna.wikimedia.org. 103.102.166.224,allowed
+3,normal,github.com,20.27.163.208,allowed
+3,normal,www.python.org,dualstack.python.map.fastly.net. 167.82.48.223,allowed
+3,normal,www.apple.com,www-apple-com.v.aaplimg.com. www.apple.com.edgekey.net. e6858.dsce9.akamaiedge.net. 23.197.225.61,allowed
+3,normal,www.microsoft.com,www.microsoft.com-c-3.edgekey.net. e13678.dscb.akamaiedge.net. 23.46.90.101,allowed
+3,normal,www.mozilla.org,www-mozilla.fastly-edge.com. 151.101.3.19 151.101.67.19 151.101.131.19 151.101.195.19,allowed
+3,normal,www.cloudflare.com,104.16.123.96 104.16.124.96,allowed
+3,normal,www.bbc.com,www.bbc.com.pri.bbc.com. bbc.map.fastly.net. 151.101.192.81 151.101.128.81 151.101.64.81 151.101.0.81,allowed
+3,normal,www.cna.com.tw,34.160.71.205,allowed
+3,normal,udn.com,23.46.89.50,allowed
+3,normal,news.ltn.com.tw,3.169.137.127 3.169.137.83 3.169.137.27 3.169.137.42,allowed
+3,normal,www.youtube.com,142.251.153.4 142.251.154.4 142.251.150.4 142.251.156.4 142.251.157.4 142.251.151.4 142.251.152.4 142.251.155.4,allowed
+3,normal,www.nytimes.com,www.prd.map.nytimes.com. www.prd.map.nytimes.xovr.nyt.net. nytimes.map.fastly.net. 151.101.65.164 151.101.1.164 151.101.129.164 151.101.193.164,allowed
+3,normal,www.reddit.com,reddit.map.fastly.net. 151.101.65.140 151.101.193.140 151.101.129.140 151.101.1.140,allowed
+3,normal,www.amazon.com,tp.47cf2c8c9-frontier.amazon.com. cf.47cf2c8c9-frontier.amazon.com. 54.192.251.10,allowed
+3,normal,www.yahoo.com,me-ycpi-cf-www.g06.yahoodns.net. 180.222.109.252 180.222.109.251,allowed
+3,normal,www.kernel.org,dualstack.m.sni.global.fastly.net. 167.82.49.55,allowed
+3,normal,www.ubuntu.com,185.125.190.29 185.125.190.20 185.125.190.21,allowed

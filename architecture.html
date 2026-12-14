@@ -1,0 +1,1041 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ARP ad blocker · code architecture</title>
+    <meta name="claude:search" content="A picture-first page explaining the module folders, files, functions and data flow of a small Python ARP + DNS ad-blocking lab project (main.py, dns_filter/, arp/, redirect/, tools/check.py). Diagrams show the network path, the folder layout, the module map, the startup and shutdown sequence, and how one DNS query is handled. Light, calm style with short notes under each picture.">
+    <style>
+        :root {
+            color-scheme: light;
+            font: 16px/1.6 -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Segoe UI", sans-serif;
+            color: #1d2433;
+        }
+
+        body {
+            background: #fbfaf7;
+            max-width: 862px;
+            margin: auto;
+            padding: 18px 20px 48px;
+            overflow-wrap: anywhere;
+        }
+
+        h1, h2, h3 { margin: 0; font-weight: 680; line-height: 1.35; }
+        h1 { font-size: 1.7rem; }
+        h2 { font-size: 1.25rem; }
+        h3 { font-size: 1.02rem; margin-top: 20px; }
+        p { margin: 6px 0 12px; }
+        h2 + p { color: #5b6475; }
+        a { color: #2f6fdf; text-underline-offset: 3px; }
+        code {
+            font: 0.92em ui-monospace, SFMono-Regular, Menlo, monospace;
+            background: #f1f3f7;
+            border-radius: 4px;
+            padding: 1px 4px;
+        }
+
+        pre {
+            background: #ffffff;
+            border: 1px solid #dde3ea;
+            border-left: 4px solid #2f6fdf;
+            border-radius: 8px;
+            padding: 10px 14px;
+            overflow-x: auto;
+            margin: 6px 0 14px;
+        }
+
+        pre code { background: none; padding: 0; }
+        ul { padding-left: 22px; margin: 10px 0; }
+        li + li { margin-top: 4px; }
+        section { margin-top: 36px; border-top: 1px solid #dde3ea; padding-top: 28px; }
+
+        .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 14px 0; }
+        .tile { background: #ffffff; border: 1px solid #dde3ea; border-radius: 10px; padding: 10px 14px; }
+        .tile b { display: block; font-size: 1.35rem; color: #13917f; }
+        .tile.next b { color: #d9821a; }
+        .tile span { color: #5b6475; font-size: 14.5px; }
+        .status { background: #e8f6f3; border: 1px solid #13917f; border-radius: 10px; padding: 8px 14px; font-size: 15px; margin: 0 0 14px; }
+        .modes { background: #ffffff; border: 1px solid #dde3ea; border-left: 4px solid #2f6fdf; border-radius: 10px; padding: 8px 14px 8px 32px; }
+        nav { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 16px; font-size: 15px; }
+
+        figure { margin: 14px 0 0; padding: 18px; background: #ffffff; border: 1px solid #dde3ea; border-radius: 10px; }
+        .scroll { overflow-x: auto; }
+        svg {
+            display: block;
+            width: 100%;
+            max-width: 800px;
+            min-width: 600px;
+            height: auto;
+            margin: auto;
+            font-size: 15px;
+            text-anchor: middle;
+            fill: #1d2433;
+        }
+
+        svg rect { fill: #ffffff; stroke: #5b6475; stroke-width: 1.5; }
+        svg a { cursor: pointer; }
+        .entry { color: #2f6fdf; }
+        .helper { color: #d9821a; }
+        .result { color: #13917f; }
+        .file { color: #7b4fc9; }
+        .ext { color: #5b6475; }
+        .entry rect { fill: #eef4ff; }
+        .helper rect { fill: #fdf3e4; }
+        .result rect { fill: #e8f6f3; }
+        .file rect { fill: #f3eefc; }
+        .ext rect { fill: #f1f3f7; }
+        .init { color: #9aa3b2; }
+        .init rect { fill: #f7f8fa; }
+        g rect { stroke: currentColor; }
+        g text { fill: currentColor; font-weight: 600; }
+        g .sub, .sub { font-size: 13.5px; fill: #5b6475; font-weight: 400; }
+        .init text { font-size: 13px; font-weight: 400; fill: #7a8394; }
+        .left { text-anchor: start; }
+        .frame { fill: none; stroke: #9aa3b2; stroke-width: 1.3; stroke-dasharray: 6 4; }
+        .frame-label { font-size: 14px; font-weight: 650; fill: #5b6475; text-anchor: start; }
+        .dashed { stroke-dasharray: 5 3; }
+        .wire { stroke: #5b6475; stroke-width: 1.6; fill: none; marker-end: url(#tip); }
+        .label { font-size: 13.5px; fill: #1d2433; }
+        .tag { paint-order: stroke; stroke: #ffffff; stroke-width: 5px; stroke-linejoin: round; }
+
+        figcaption { margin-top: 12px; font-size: 14.5px; }
+        .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 6px; font-size: 13.5px; color: #5b6475; }
+        .dot { display: inline-block; width: 11px; height: 11px; border-radius: 3px; border: 1.5px solid; margin-right: 5px; vertical-align: -1px; }
+        .d-entry { border-color: #2f6fdf; background: #eef4ff; }
+        .d-helper { border-color: #d9821a; background: #fdf3e4; }
+        .d-result { border-color: #13917f; background: #e8f6f3; }
+        .d-file { border-color: #7b4fc9; background: #f3eefc; }
+        .d-ext { border-color: #5b6475; background: #f1f3f7; }
+        .d-init { border-color: #9aa3b2; background: #f7f8fa; }
+
+        .notes { list-style: none; padding: 0; margin: 14px 0 0; }
+        .notes li { padding: 6px 0 6px 12px; border-left: 3px solid #dde3ea; }
+        .notes li:target { background: #fff8e6; border-left-color: #d9821a; }
+        .rules li { border-left-color: #2f6fdf; }
+        .limit { color: #8a4b00; background: #fdf3e4; border-radius: 8px; padding: 8px 12px; font-size: 15px; }
+
+        .walk { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; font-size: 14px; }
+        .walk code { background: #fdf3e4; border: 1px solid #d9821a; }
+        .walk .hit { background: #e8f6f3; border-color: #13917f; }
+
+        table { border-collapse: collapse; width: 100%; text-align: left; background: #ffffff; margin-top: 8px; font-size: 15px; }
+        th, td { padding: 7px 10px; border-bottom: 1px solid #dde3ea; vertical-align: top; }
+        th { background: #f4f6f9; font-weight: 650; }
+        th { white-space: nowrap; }
+        @media (max-width: 600px) {
+            table, tbody, tr, td { display: block; }
+            thead { display: none; }
+            tr { border-bottom: 1px solid #dde3ea; padding: 6px 0; }
+            td { border: 0; padding: 2px 10px; }
+            td:first-child { font-weight: 600; }
+            td + td { color: #5b6475; }
+            #functions td:nth-child(3)::before { content: "Called by · "; }
+            #files td:nth-child(3)::before { content: "Runs alone? "; }
+        }
+
+        .card { background: #ffffff; border: 1px solid #dde3ea; border-radius: 10px; padding: 12px 16px; margin-top: 14px; }
+        .card h3 { margin: 0 0 6px; }
+        .card dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; }
+        .card dt { font-weight: 650; font-size: 14px; padding-top: 2px; }
+        .card dt.design { color: #2f6fdf; }
+        .card dt.impl { color: #d9821a; }
+        .card dd { margin: 0; }
+        .card dd ul { margin: 0; padding-left: 18px; }
+        .arp-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 10px 0 12px; }
+        .arp-pair div { border-radius: 8px; padding: 8px 12px; font-size: 14px; }
+        .arp-pair .during { background: #fdf3e4; border: 1.5px solid #d9821a; }
+        .arp-pair .after { background: #e8f6f3; border: 1.5px solid #13917f; }
+        .arp-pair b { display: block; font-size: 13.5px; color: #5b6475; }
+        @media (max-width: 520px) {
+            .card dl { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <svg width="0" height="0" style="position:absolute; min-width:0" aria-hidden="true">
+        <defs>
+            <marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0 0L10 5L0 10Z" fill="#5b6475"/>
+            </marker>
+        </defs>
+    </svg>
+
+    <h1>How the ARP ad blocker fits together</h1>
+    <p>VM 1 tricks VM 2 (or a phone) into sending its traffic through VM 1, then answers its DNS questions: ad domains get <code>0.0.0.0</code>, everything else gets the real answer.</p>
+
+    <div class="tiles">
+        <div class="tile"><b>117 / 120</b><span>queries as expected on the transparent path (same as direct DNS mode)</span></div>
+        <div class="tile"><b>19 / 20 · 0 / 20</b><span>ad samples blocked · normal sites wrongly blocked</span></div>
+        <div class="tile"><b>Restored</b><span>ARP tables back to the real MACs after stop</span></div>
+        <div class="tile next"><b>Next</b><span>Live iPhone test via Mac hotspot, news-site screenshots, final report</span></div>
+    </div>
+
+    <p class="status"><b>Refactored into module folders (2026-12-14)</b>: re-tested on both VMs — DNS-only 117/120, transparent ARP path 117/120, ARP tables restored after stop. Same results as before the refactor.</p>
+
+    <ul class="modes">
+        <li><b>ARP transparent mode</b>: <code>--target</code> + <code>--gateway</code>, needs sudo; the target needs no settings.</li>
+        <li><b>DNS-only mode</b>: no ARP (and no scapy needed); the client points <code>dig</code> at VM 1 port 5453.</li>
+    </ul>
+
+    <nav aria-label="Sections">
+        <a href="#path">1 · Network path</a>
+        <a href="#files">2 · File map</a>
+        <a href="#startup">3 · Startup &amp; shutdown</a>
+        <a href="#query">4 · One DNS question</a>
+        <a href="#design">5 · Design &amp; build</a>
+        <a href="#functions">6 · Functions</a>
+        <a href="#data">7 · Data files</a>
+        <a href="#run">8 · How to run</a>
+        <a href="#limits">9 · Known limits</a>
+    </nav>
+
+    <!-- 1 -->
+    <section id="path">
+        <h2>1 · Network path</h2>
+        <p>First VM 1 lies to both sides about MAC addresses, so the target's traffic flows through VM 1.</p>
+
+        <figure>
+            <div class="scroll">
+                <svg viewBox="0 0 820 230" role="img" aria-label="ARP poisoning: VM 1 sends fake ARP replies to VM 2 and the gateway every 2 seconds, so VM 2's traffic goes to VM 1.">
+                    <text class="sub" x="410" y="24">VM 1 repeats both lies every 2 s</text>
+
+                    <a href="#note-vm2"><g class="entry">
+                        <rect x="10" y="80" width="190" height="80" rx="8"/>
+                        <text x="105" y="114">VM 2 / phone</text>
+                        <text class="sub" x="105" y="136">target · 192.168.128.5</text>
+                    </g></a>
+                    <a href="#note-vm1"><g class="helper">
+                        <rect x="315" y="80" width="190" height="80" rx="8"/>
+                        <text x="410" y="114">VM 1 filter</text>
+                        <text class="sub" x="410" y="136">192.168.128.2</text>
+                    </g></a>
+                    <a href="#note-gw"><g class="ext">
+                        <rect x="620" y="80" width="190" height="80" rx="8"/>
+                        <text x="715" y="114">Gateway</text>
+                        <text class="sub" x="715" y="136">192.168.128.1</text>
+                    </g></a>
+
+                    <path class="wire" d="M315 100 H204"/>
+                    <text class="label" x="257" y="54">fake ARP:</text>
+                    <text class="label" x="257" y="71">gateway is me</text>
+                    <path class="wire" d="M505 100 H616"/>
+                    <text class="label" x="562" y="54">fake ARP:</text>
+                    <text class="label" x="562" y="71">target is me</text>
+
+                    <path class="wire" d="M200 142 H311"/>
+                    <text class="label" x="257" y="186">all traffic</text>
+                    <path class="wire" d="M620 142 H509"/>
+                    <text class="label" x="562" y="186">replies</text>
+                    <text class="label" x="562" y="203">for target</text>
+                </svg>
+            </div>
+            <figcaption>Step 1 · ARP poisoning puts VM 1 in the middle.
+                <div class="legend"><span><i class="dot d-entry"></i>target device</span><span><i class="dot d-helper"></i>filter (VM 1)</span><span><i class="dot d-ext"></i>external</span></div>
+            </figcaption>
+        </figure>
+
+        <p style="margin-top:18px">Then, inside VM 1, DNS goes to the Python filter and everything else is simply forwarded.</p>
+        <figure>
+            <div class="scroll">
+                <svg viewBox="0 0 820 300" role="img" aria-label="Inside VM 1: UDP port 53 from the target is redirected to the DNS filter on port 5453; ads get 0.0.0.0 back, allowed names are asked upstream; other traffic is forwarded to the gateway with MASQUERADE.">
+                    <rect class="frame" x="300" y="16" width="260" height="270" rx="10"/>
+                    <text class="frame-label" x="316" y="40">VM 1 · filter</text>
+
+                    <a href="#note-vm2"><g class="entry">
+                        <rect x="10" y="60" width="150" height="210" rx="8"/>
+                        <text x="85" y="160">VM 2 / phone</text>
+                        <text class="sub" x="85" y="182">target</text>
+                    </g></a>
+                    <a href="#note-filter"><g class="helper">
+                        <rect x="330" y="60" width="200" height="72" rx="8"/>
+                        <text x="430" y="91">DNS filter</text>
+                        <text class="sub" x="430" y="113">main.py · port 5453</text>
+                    </g></a>
+                    <a href="#note-forward"><g class="helper">
+                        <rect x="330" y="198" width="200" height="72" rx="8"/>
+                        <text x="430" y="229">Forward</text>
+                        <text class="sub" x="430" y="251">ip_forward + MASQUERADE</text>
+                    </g></a>
+                    <a href="#note-upstream"><g class="ext">
+                        <rect x="640" y="60" width="170" height="72" rx="8"/>
+                        <text x="725" y="91">Upstream DNS</text>
+                        <text class="sub" x="725" y="113">8.8.8.8 or IPv6</text>
+                    </g></a>
+                    <a href="#note-gw"><g class="ext">
+                        <rect x="640" y="198" width="170" height="72" rx="8"/>
+                        <text x="725" y="229">Gateway</text>
+                        <text class="sub" x="725" y="251">→ Internet</text>
+                    </g></a>
+
+                    <path class="wire" d="M160 80 H326"/>
+                    <text class="label tag" x="243" y="70">UDP 53 → 5453</text>
+                    <path class="wire" d="M330 114 H164"/>
+                    <text class="label tag" x="243" y="137" style="fill:#13917f">ad → 0.0.0.0</text>
+
+                    <path class="wire" d="M160 232 H326"/>
+                    <text class="label tag" x="243" y="222">other traffic</text>
+
+                    <path class="wire" d="M530 80 H636"/>
+                    <text class="label" x="600" y="54">allowed:</text>
+                    <text class="label" x="600" y="70">ask</text>
+                    <path class="wire" d="M640 114 H534"/>
+                    <text class="label" x="600" y="137">answer</text>
+
+                    <path class="wire" d="M530 232 H636"/>
+                    <text class="label" x="600" y="222">forward</text>
+                </svg>
+            </div>
+            <figcaption>Step 2 · iptables REDIRECT sends only DNS to Python; the kernel forwards the rest.
+                <div class="legend"><span><i class="dot d-entry"></i>target device</span><span><i class="dot d-helper"></i>filter logic</span><span><i class="dot d-result"></i>reply</span><span><i class="dot d-ext"></i>external</span></div>
+            </figcaption>
+        </figure>
+
+        <ul class="notes">
+            <li id="note-vm2"><b>VM 2 / phone</b> · the target, 192.168.128.5. Needs no settings; it just believes the fake ARP. E.g. it asks <code>doubleclick.net</code> on normal port 53.</li>
+            <li id="note-vm1"><b>VM 1 filter</b> · 192.168.128.2. Runs <code>main.py</code>; sends the fake ARP replies every 2 s.</li>
+            <li id="note-filter"><b>DNS filter</b> · <code>DNSServer</code> in <code>main.py</code> on port 5453, answering with <code>AdFilter</code> from <code>dns_filter/</code>. iptables REDIRECT moves UDP 53 from the target here. Ad → <code>0.0.0.0</code>.</li>
+            <li id="note-forward"><b>Forward</b> · kernel IP forwarding + MASQUERADE (from <code>redirect/start.sh</code>). Web pages, video, etc. pass through untouched.</li>
+            <li id="note-upstream"><b>Upstream DNS</b> · real resolver for allowed names: 8.8.8.8 by default (<code>--upstream</code> takes IPv4 or IPv6).</li>
+            <li id="note-gw"><b>Gateway</b> · 192.168.128.1, the real router to the Internet. It is also fooled: it sends the target's replies to VM 1.</li>
+        </ul>
+        <p class="limit">Known limit: IPv6, DoH and iCloud Private Relay skip this path. Turn them off on the phone before the demo.</p>
+    </section>
+
+    <!-- 2 -->
+    <section id="files">
+        <h2>2 · File map</h2>
+        <p>One main file per module folder; <code>main.py</code> at the project root ties the modules together.</p>
+
+        <h3>Folders</h3>
+        <figure>
+            <div class="scroll">
+                <svg viewBox="0 0 820 420" role="img" aria-label="Folder layout: main.py at the root; tools/check.py and tools/self_check.py; data/ with hosts and test results; dns_filter/ with __init__.py, dns_filter.py, rules.py, upstream.py; arp/ with __init__.py, __main__.py, arp.py, packets.py; redirect/ with start.sh and stop.sh.">
+                    <rect class="frame" x="10" y="10" width="800" height="400" rx="10"/>
+                    <text class="frame-label" x="26" y="34">ARP/ · project folder</text>
+
+                    <a href="#tree-main"><g class="entry">
+                        <rect x="30" y="58" width="180" height="58" rx="8"/>
+                        <text x="120" y="83">main.py</text>
+                        <text class="sub" x="120" y="104">entry point</text>
+                    </g></a>
+
+                    <rect class="frame" x="230" y="46" width="290" height="88" rx="10"/>
+                    <text class="frame-label" x="244" y="68">tools/</text>
+                    <a href="#tree-tools"><g class="entry">
+                        <rect x="244" y="80" width="116" height="40" rx="7"/>
+                        <text x="302" y="105">check.py</text>
+                    </g></a>
+                    <a href="#tree-tools"><g class="entry">
+                        <rect x="372" y="80" width="134" height="40" rx="7"/>
+                        <text x="439" y="105">self_check.py</text>
+                    </g></a>
+
+                    <rect class="frame" x="540" y="46" width="260" height="88" rx="10"/>
+                    <text class="frame-label" x="554" y="68">data/</text>
+                    <a href="#tree-data"><g class="file">
+                        <rect x="554" y="80" width="84" height="40" rx="7"/>
+                        <text x="596" y="105">hosts</text>
+                    </g></a>
+                    <a href="#tree-data"><g class="file">
+                        <rect class="dashed" x="648" y="80" width="138" height="40" rx="7"/>
+                        <text x="717" y="105">test results ×6</text>
+                    </g></a>
+
+                    <rect class="frame" x="30" y="156" width="390" height="134" rx="10"/>
+                    <text class="frame-label" x="44" y="178">dns_filter/</text>
+                    <a href="#tree-init"><g class="init">
+                        <rect x="44" y="188" width="214" height="26" rx="6"/>
+                        <text class="left" x="56" y="206">__init__.py · re-export only</text>
+                    </g></a>
+                    <a href="#tree-dns"><g class="entry">
+                        <rect x="44" y="228" width="124" height="44" rx="7"/>
+                        <text x="106" y="255">dns_filter.py</text>
+                    </g></a>
+                    <a href="#tree-dns"><g class="helper">
+                        <rect x="178" y="228" width="104" height="44" rx="7"/>
+                        <text x="230" y="255">rules.py</text>
+                    </g></a>
+                    <a href="#tree-dns"><g class="helper">
+                        <rect x="292" y="228" width="116" height="44" rx="7"/>
+                        <text x="350" y="255">upstream.py</text>
+                    </g></a>
+
+                    <rect class="frame" x="440" y="156" width="360" height="134" rx="10"/>
+                    <text class="frame-label" x="454" y="178">arp/</text>
+                    <a href="#tree-init"><g class="init">
+                        <rect x="454" y="188" width="214" height="26" rx="6"/>
+                        <text class="left" x="466" y="206">__init__.py · re-export only</text>
+                    </g></a>
+                    <a href="#tree-arp"><g class="entry">
+                        <rect class="dashed" x="454" y="228" width="112" height="44" rx="7"/>
+                        <text x="510" y="255">__main__.py</text>
+                    </g></a>
+                    <a href="#tree-arp"><g class="entry">
+                        <rect x="576" y="228" width="96" height="44" rx="7"/>
+                        <text x="624" y="255">arp.py</text>
+                    </g></a>
+                    <a href="#tree-arp"><g class="helper">
+                        <rect x="682" y="228" width="106" height="44" rx="7"/>
+                        <text x="735" y="255">packets.py</text>
+                    </g></a>
+
+                    <rect class="frame" x="30" y="310" width="390" height="86" rx="10"/>
+                    <text class="frame-label" x="44" y="332">redirect/</text>
+                    <a href="#tree-redirect"><g class="helper">
+                        <rect x="44" y="342" width="124" height="40" rx="7"/>
+                        <text x="106" y="367">start.sh</text>
+                    </g></a>
+                    <a href="#tree-redirect"><g class="helper">
+                        <rect x="178" y="342" width="124" height="40" rx="7"/>
+                        <text x="240" y="367">stop.sh</text>
+                    </g></a>
+                </svg>
+            </div>
+            <figcaption>Dashed frame = folder. Blue = main file or entry point, orange = helper.
+                <div class="legend"><span><i class="dot d-entry"></i>main file / entry</span><span><i class="dot d-helper"></i>helper</span><span><i class="dot d-file"></i>data file</span><span><i class="dot d-init"></i>re-export only</span></div>
+            </figcaption>
+        </figure>
+
+        <ul class="notes">
+            <li id="tree-main"><b>main.py</b> · project entry point: CLI, DNS server, starts and stops everything.</li>
+            <li id="tree-dns"><b>dns_filter/</b> · main file <code>dns_filter.py</code> (<code>AdFilter</code>); helpers <code>rules.py</code> (block list) and <code>upstream.py</code> (ask the real DNS).</li>
+            <li id="tree-arp"><b>arp/</b> · main file <code>arp.py</code> (<code>ArpSpoofer</code>, <code>scan</code>); helper <code>packets.py</code>; <code>__main__.py</code> (dashed) is the CLI for <code>python3 -m arp</code>.</li>
+            <li id="tree-redirect"><b>redirect/</b> · <code>start.sh</code> / <code>stop.sh</code>: forwarding + DNS redirect on / off.</li>
+            <li id="tree-tools"><b>tools/</b> · <code>check.py</code>: test client on VM 2, standard library only. <code>self_check.py</code>: offline check of the filter, no network needed.</li>
+            <li id="tree-data"><b>data/</b> · <code>hosts</code> block list plus the test evidence (<a href="#data">section 7</a>).</li>
+            <li id="tree-init"><b>__init__.py</b> · only re-exports the main file, e.g. <code>from arp.arp import ArpSpoofer, scan</code>.</li>
+        </ul>
+
+        <h3>Layout rules</h3>
+        <ul class="notes rules">
+            <li><b>One main file</b> per module folder.</li>
+            <li><b>Helpers</b> are only called inside their own module.</li>
+            <li><b>Other code</b> imports only the main file, through <code>__init__.py</code> (<code>from dns_filter import AdFilter</code>).</li>
+            <li><b>One way</b> · calls go main → helper, never back up.</li>
+        </ul>
+
+        <h3>Inside each module</h3>
+        <figure>
+            <div class="scroll">
+                <svg viewBox="0 0 820 475" role="img" aria-label="Modules on VM 1: dns_filter.py calls rules.py and upstream.py; rules.py reads data/hosts; dns_filter imports dnslib. In arp, __main__.py imports arp.py, which calls packets.py; arp imports scapy. redirect start.sh and stop.sh run iptables and sysctl.">
+                    <rect class="frame" x="10" y="10" width="800" height="455" rx="10"/>
+                    <text class="frame-label" x="26" y="34">VM 1 · filter</text>
+
+                    <rect class="frame" x="25" y="50" width="300" height="290" rx="10"/>
+                    <text class="frame-label" x="39" y="72">dns_filter/</text>
+                    <a href="#note-dnsfilter"><g class="entry">
+                        <rect x="55" y="88" width="240" height="64" rx="8"/>
+                        <text x="175" y="115">dns_filter.py</text>
+                        <text class="sub" x="175" y="136">MAIN · class AdFilter</text>
+                    </g></a>
+                    <a href="#note-rules"><g class="helper">
+                        <rect x="40" y="226" width="130" height="64" rx="8"/>
+                        <text x="105" y="253">rules.py</text>
+                        <text class="sub" x="105" y="274">block list</text>
+                    </g></a>
+                    <a href="#note-upstreampy"><g class="helper">
+                        <rect x="180" y="226" width="130" height="64" rx="8"/>
+                        <text x="245" y="253">upstream.py</text>
+                        <text class="sub" x="245" y="274">real DNS</text>
+                    </g></a>
+                    <path class="wire" d="M135 152 L109 222"/>
+                    <path class="wire" d="M215 152 L241 222"/>
+                    <text class="label" x="175" y="194">calls</text>
+
+                    <rect class="frame" x="340" y="50" width="230" height="290" rx="10"/>
+                    <text class="frame-label" x="354" y="72">arp/</text>
+                    <a href="#note-arpcli"><g class="entry">
+                        <rect class="dashed" x="360" y="82" width="190" height="56" rx="8"/>
+                        <text x="455" y="105">__main__.py</text>
+                        <text class="sub" x="455" y="125">CLI: scan · spoof</text>
+                    </g></a>
+                    <a href="#note-arppy"><g class="entry">
+                        <rect x="360" y="176" width="190" height="56" rx="8"/>
+                        <text x="455" y="199">arp.py</text>
+                        <text class="sub" x="455" y="219">MAIN · ArpSpoofer, scan</text>
+                    </g></a>
+                    <a href="#note-packets"><g class="helper">
+                        <rect x="360" y="270" width="190" height="56" rx="8"/>
+                        <text x="455" y="293">packets.py</text>
+                        <text class="sub" x="455" y="313">one ARP reply</text>
+                    </g></a>
+                    <path class="wire" d="M455 138 V172"/>
+                    <text class="label left" x="463" y="160">imports</text>
+                    <path class="wire" d="M455 232 V266"/>
+                    <text class="label left" x="463" y="254">calls</text>
+
+                    <rect class="frame" x="585" y="50" width="210" height="290" rx="10"/>
+                    <text class="frame-label" x="599" y="72">redirect/</text>
+                    <a href="#note-start"><g class="helper">
+                        <rect x="605" y="88" width="170" height="64" rx="8"/>
+                        <text x="690" y="115">start.sh</text>
+                        <text class="sub" x="690" y="136">rules on</text>
+                    </g></a>
+                    <a href="#note-stop"><g class="helper">
+                        <rect x="605" y="190" width="170" height="64" rx="8"/>
+                        <text x="690" y="217">stop.sh</text>
+                        <text class="sub" x="690" y="238">rules off</text>
+                    </g></a>
+
+                    <a href="#note-hosts"><g class="file">
+                        <rect x="40" y="380" width="130" height="64" rx="8"/>
+                        <text x="105" y="407">data/hosts</text>
+                        <text class="sub" x="105" y="428">87,679 rules</text>
+                    </g></a>
+                    <a href="#note-dnslib"><g class="ext">
+                        <rect x="180" y="380" width="130" height="64" rx="8"/>
+                        <text x="245" y="407">dnslib</text>
+                        <text class="sub" x="245" y="428">DNS packets</text>
+                    </g></a>
+                    <a href="#note-scapy"><g class="ext">
+                        <rect x="360" y="380" width="190" height="64" rx="8"/>
+                        <text x="455" y="407">scapy</text>
+                        <text class="sub" x="455" y="428">raw ARP frames</text>
+                    </g></a>
+                    <a href="#note-iptables"><g class="ext">
+                        <rect x="605" y="380" width="170" height="64" rx="8"/>
+                        <text x="690" y="407">iptables + sysctl</text>
+                        <text class="sub" x="690" y="428">Linux tools</text>
+                    </g></a>
+
+                    <path class="wire" d="M105 290 V376"/>
+                    <text class="label tag left" x="113" y="364">reads</text>
+                    <circle cx="245" cy="340" r="3.5" fill="#5b6475"/>
+                    <path class="wire" d="M245 340 V376"/>
+                    <text class="label tag left" x="253" y="364">imports</text>
+                    <circle cx="455" cy="340" r="3.5" fill="#5b6475"/>
+                    <path class="wire" d="M455 340 V376"/>
+                    <text class="label tag left" x="463" y="364">imports</text>
+                    <circle cx="690" cy="340" r="3.5" fill="#5b6475"/>
+                    <path class="wire" d="M690 340 V376"/>
+                    <text class="label tag left" x="698" y="364">run</text>
+                </svg>
+            </div>
+            <figcaption>Arrows point from the caller to what it uses. An arrow starting on a frame (dot) = the whole module uses it.
+                <div class="legend"><span><i class="dot d-entry"></i>main file / entry</span><span><i class="dot d-helper"></i>helper</span><span><i class="dot d-file"></i>data file</span><span><i class="dot d-ext"></i>external</span></div>
+            </figcaption>
+        </figure>
+
+        <ul class="notes">
+            <li id="note-dnsfilter"><b>dns_filter.py</b> · main file: class <code>AdFilter</code> answers each query (<a href="#query">section 4</a>).</li>
+            <li id="note-rules"><b>rules.py</b> · <code>load_rules()</code> and <code>is_blocked(domain, rules)</code>. E.g. <code>ads.x.doubleclick.net</code> → hit on <code>doubleclick.net</code>.</li>
+            <li id="note-upstreampy"><b>upstream.py</b> · <code>ask_upstream(request, upstream)</code>: forwards an allowed query, returns the reply or <code>None</code>.</li>
+            <li id="note-arpcli"><b>__main__.py</b> · CLI only: <code>python3 -m arp scan …</code> / <code>spoof …</code>. Uses arp.py like any outside code.</li>
+            <li id="note-arppy"><b>arp.py</b> · main file: class <code>ArpSpoofer</code> (spoof + restore) and <code>scan(network)</code>.</li>
+            <li id="note-packets"><b>packets.py</b> · <code>send_fake_reply</code> / <code>send_true_reply</code>: build one ARP reply and send it on the given network card.</li>
+            <li id="note-start"><b>start.sh</b> · <code>&lt;target&gt; [port]</code>: ip_forward on, UDP 53 → 5453, MASQUERADE.</li>
+            <li id="note-stop"><b>stop.sh</b> · <code>&lt;target&gt; [port]</code>: removes the same rules, ip_forward off; safe to re-run.</li>
+            <li id="note-hosts"><b>data/hosts</b> · StevenBlack block list, lines like <code>0.0.0.0 doubleclick.net</code>. Read once by <code>load_rules()</code>.</li>
+            <li id="note-dnslib"><b>dnslib</b> · parses and sends DNS packets (<code>DNSRecord</code>, <code>BaseResolver</code>); used by dns_filter.py and upstream.py.</li>
+            <li id="note-scapy"><b>scapy</b> · builds and sends raw ARP frames; used by arp.py (<code>getmacbyip</code>, <code>srp</code>) and packets.py (<code>sendp</code>).</li>
+            <li id="note-iptables"><b>iptables + sysctl</b> · Linux tools the shell scripts call: NAT rules and <code>ip_forward</code>.</li>
+        </ul>
+
+        <h3>How main.py uses them</h3>
+        <figure>
+            <div class="scroll">
+                <svg viewBox="0 0 820 410" role="img" aria-label="main.py imports dnslib's DNSServer, imports dns_filter.py, imports arp.py only in ARP mode, and runs the redirect scripts. On VM 2, check.py runs dig, which queries main.py over UDP, and writes data/block_test.csv.">
+                    <rect class="frame" x="10" y="10" width="220" height="390" rx="10"/>
+                    <text class="frame-label" x="24" y="34">VM 2 · test client</text>
+                    <rect class="frame" x="245" y="10" width="565" height="390" rx="10"/>
+                    <text class="frame-label" x="261" y="34">VM 1 · filter</text>
+
+                    <a href="#note-dig"><g class="ext">
+                        <rect x="25" y="50" width="190" height="64" rx="8"/>
+                        <text x="120" y="77">dig</text>
+                        <text class="sub" x="120" y="98">DNS lookup tool</text>
+                    </g></a>
+                    <a href="#note-check"><g class="entry">
+                        <rect x="25" y="170" width="190" height="64" rx="8"/>
+                        <text x="120" y="197">tools/check.py</text>
+                        <text class="sub" x="120" y="218">own entry point</text>
+                    </g></a>
+                    <a href="#note-csv"><g class="file">
+                        <rect x="25" y="290" width="190" height="64" rx="8"/>
+                        <text x="120" y="317">data/block_test.csv</text>
+                        <text class="sub" x="120" y="338">120 rows</text>
+                    </g></a>
+                    <path class="wire" d="M120 170 V118"/>
+                    <text class="label left" x="128" y="150">runs</text>
+                    <path class="wire" d="M120 234 V286"/>
+                    <text class="label left" x="128" y="266">writes</text>
+
+                    <a href="#note-b-dnslib"><g class="ext">
+                        <rect x="440" y="50" width="200" height="64" rx="8"/>
+                        <text x="540" y="77">dnslib</text>
+                        <text class="sub" x="540" y="98">DNSServer, DNSLogger</text>
+                    </g></a>
+                    <a href="#note-main"><g class="entry">
+                        <rect x="440" y="170" width="200" height="64" rx="8"/>
+                        <text x="540" y="197">main.py</text>
+                        <text class="sub" x="540" y="218">MAIN · CLI + DNS server</text>
+                    </g></a>
+                    <path class="wire" d="M540 170 V118"/>
+                    <text class="label left" x="548" y="150">imports</text>
+
+                    <path class="wire" d="M215 92 L436 186"/>
+                    <text class="label tag" x="330" y="122">UDP 53 or 5453</text>
+
+                    <rect class="frame" x="258" y="280" width="172" height="104" rx="10"/>
+                    <text class="frame-label" x="270" y="300">dns_filter/</text>
+                    <a href="#note-b-dns"><g class="entry">
+                        <rect x="270" y="310" width="148" height="60" rx="8"/>
+                        <text x="344" y="335">dns_filter.py</text>
+                        <text class="sub" x="344" y="356">AdFilter</text>
+                    </g></a>
+                    <rect class="frame" x="443" y="280" width="172" height="104" rx="10"/>
+                    <text class="frame-label" x="455" y="300">arp/</text>
+                    <a href="#note-b-arp"><g class="entry">
+                        <rect x="455" y="310" width="148" height="60" rx="8"/>
+                        <text x="529" y="335">arp.py</text>
+                        <text class="sub" x="529" y="356">ArpSpoofer</text>
+                    </g></a>
+                    <rect class="frame" x="626" y="280" width="176" height="104" rx="10"/>
+                    <text class="frame-label" x="640" y="300">redirect/</text>
+                    <a href="#note-b-redirect"><g class="helper">
+                        <rect x="634" y="310" width="160" height="60" rx="8"/>
+                        <text x="714" y="335">start.sh · stop.sh</text>
+                        <text class="sub" x="714" y="356">via bash</text>
+                    </g></a>
+
+                    <path class="wire" d="M490 234 L360 306"/>
+                    <text class="label tag" x="400" y="262">imports</text>
+                    <path class="wire dashed" d="M535 234 V306"/>
+                    <text class="label tag left" x="541" y="262">ARP mode</text>
+                    <path class="wire" d="M600 234 L740 306"/>
+                    <text class="label tag left" x="676" y="258">runs</text>
+                </svg>
+            </div>
+            <figcaption>main.py touches only each module's main file. Dashed arrow = only in ARP mode.
+                <div class="legend"><span><i class="dot d-entry"></i>main file / entry</span><span><i class="dot d-helper"></i>helper</span><span><i class="dot d-file"></i>data file</span><span><i class="dot d-ext"></i>external</span></div>
+            </figcaption>
+        </figure>
+
+        <ul class="notes">
+            <li id="note-main"><b>main.py</b> · the main file: CLI, DNS server, starts and stops everything. E.g. <code>sudo … main.py --target … --gateway …</code>.</li>
+            <li id="note-b-dnslib"><b>dnslib</b> · main.py uses <code>DNSServer</code> to listen on UDP 5453 and <code>DNSLogger("error")</code> for quiet logs.</li>
+            <li id="note-b-dns"><b>dns_filter.py</b> · imported as <code>from dns_filter import AdFilter</code>.</li>
+            <li id="note-b-arp"><b>arp.py</b> · <code>from arp import ArpSpoofer</code> only inside the ARP-mode branch, so DNS-only mode needs no scapy.</li>
+            <li id="note-b-redirect"><b>start.sh / stop.sh</b> · <code>run_redirect_script()</code> runs <code>bash redirect/&lt;script&gt; &lt;target&gt; 5453</code>, path relative to main.py.</li>
+            <li id="note-check"><b>tools/check.py</b> · test client on VM 2: 120 queries, prints N/120. Talks to main.py only over the network.</li>
+            <li id="note-dig"><b>dig</b> · command-line DNS tool; check.py runs it once per query.</li>
+            <li id="note-csv"><b>data/block_test.csv</b> · check.py's result table, one row per query.</li>
+        </ul>
+
+        <h3>Main vs helper</h3>
+        <table>
+            <thead><tr><th>File</th><th>Role</th><th>Runs alone?</th></tr></thead>
+            <tbody>
+                <tr><td><code>main.py</code></td><td>entry: CLI, DNS server, starts/stops everything</td><td>yes</td></tr>
+                <tr><td><code>dns_filter/dns_filter.py</code></td><td>module main: <code>AdFilter</code></td><td>no, imported</td></tr>
+                <tr><td><code>dns_filter/rules.py</code>, <code>upstream.py</code></td><td>helpers of dns_filter</td><td>no</td></tr>
+                <tr><td><code>arp/arp.py</code></td><td>module main: <code>ArpSpoofer</code>, <code>scan</code></td><td>no, imported</td></tr>
+                <tr><td><code>arp/packets.py</code></td><td>helper of arp</td><td>no</td></tr>
+                <tr><td><code>arp/__main__.py</code></td><td>CLI for the arp module</td><td>yes (<code>python3 -m arp …</code>)</td></tr>
+                <tr><td><code>*/__init__.py</code></td><td>re-export the main file only</td><td>no</td></tr>
+                <tr><td><code>redirect/start.sh</code> / <code>stop.sh</code></td><td>helper: forwarding + DNS redirect on/off</td><td>yes (<code>sudo bash redirect/start.sh &lt;target&gt; [port]</code>)</td></tr>
+                <tr><td><code>tools/check.py</code></td><td>tool on VM 2: 120-query test, writes CSV</td><td>yes</td></tr>
+            </tbody>
+        </table>
+    </section>
+
+    <!-- 3 -->
+    <section id="startup">
+        <h2>3 · Startup and shutdown in main.py</h2>
+        <p>Nine start steps run top to bottom in <code>main()</code>; on Ctrl+C or SIGTERM the <code>finally</code> block undoes them.</p>
+
+        <figure>
+            <div class="scroll">
+                <svg viewBox="0 0 820 540" role="img" aria-label="Startup steps 1 to 9 in main(), and cleanup steps A to D in the finally block. Steps 6 to 8 and B to D run only in ARP mode.">
+                    <text x="230" y="30" font-weight="650">Start</text>
+                    <text x="645" y="262" font-weight="650">Stop · finally block</text>
+                    <text class="sub" x="645" y="284">on Ctrl+C or SIGTERM</text>
+
+                    <rect class="frame" x="30" y="311" width="400" height="162" rx="10"/>
+                    <text class="frame-label tag" x="40" y="315">ARP mode only</text>
+                    <rect class="frame" x="475" y="365" width="340" height="162" rx="10"/>
+                    <text class="frame-label tag" x="487" y="369">ARP mode only</text>
+
+                    <a href="#note-s1"><g class="entry"><rect x="50" y="50" width="360" height="36" rx="7"/><text class="left" x="64" y="73">1  parse_args(): CLI flags</text></g></a>
+                    <a href="#note-s2"><g class="entry"><rect x="50" y="104" width="360" height="36" rx="7"/><text class="left" x="64" y="127">2  Check args and root</text></g></a>
+                    <a href="#note-s3"><g class="entry"><rect x="50" y="158" width="360" height="36" rx="7"/><text class="left" x="64" y="181">3  SIGTERM → KeyboardInterrupt</text></g></a>
+                    <a href="#note-s4"><g class="entry"><rect x="50" y="212" width="360" height="36" rx="7"/><text class="left" x="64" y="235">4  AdFilter loads data/hosts</text></g></a>
+                    <a href="#note-s5"><g class="entry"><rect x="50" y="266" width="360" height="36" rx="7"/><text class="left" x="64" y="289">5  DNSServer on port 5453</text></g></a>
+                    <a href="#note-s6"><g class="helper"><rect x="50" y="320" width="360" height="36" rx="7"/><text class="left" x="64" y="343">6  ArpSpoofer looks up both MACs</text></g></a>
+                    <a href="#note-s7"><g class="helper"><rect x="50" y="374" width="360" height="36" rx="7"/><text class="left" x="64" y="397">7  run_redirect_script("start.sh")</text></g></a>
+                    <a href="#note-s8"><g class="helper"><rect x="50" y="428" width="360" height="36" rx="7"/><text class="left" x="64" y="451">8  spoofer.run in a daemon thread</text></g></a>
+                    <a href="#note-s9"><g class="entry"><rect x="50" y="482" width="360" height="36" rx="7"/><text class="left" x="64" y="505">9  server.start(): answer queries</text></g></a>
+
+                    <path class="wire" d="M230 86 V101"/>
+                    <path class="wire" d="M230 140 V155"/>
+                    <path class="wire" d="M230 194 V209"/>
+                    <path class="wire" d="M230 248 V263"/>
+                    <path class="wire" d="M230 302 V317"/>
+                    <path class="wire" d="M230 356 V371"/>
+                    <path class="wire" d="M230 410 V425"/>
+                    <path class="wire" d="M230 464 V479"/>
+
+                    <a href="#note-sa"><g class="result"><rect x="495" y="320" width="300" height="36" rx="7"/><text class="left" x="509" y="343">A  Close DNS socket</text></g></a>
+                    <a href="#note-sb"><g class="result"><rect x="495" y="374" width="300" height="36" rx="7"/><text class="left" x="509" y="397">B  spoofer.stop()</text></g></a>
+                    <a href="#note-sc"><g class="result"><rect x="495" y="428" width="300" height="36" rx="7"/><text class="left" x="509" y="451">C  spoofer.restore(): true ARP</text></g></a>
+                    <a href="#note-sd"><g class="result"><rect x="495" y="482" width="300" height="36" rx="7"/><text class="left" x="509" y="505">D  run_redirect_script("stop.sh")</text></g></a>
+
+                    <path class="wire" d="M645 356 V371"/>
+                    <path class="wire" d="M645 410 V425"/>
+                    <path class="wire" d="M645 464 V479"/>
+
+                    <path class="wire dashed" d="M410 500 H452 V338 H491"/>
+                </svg>
+            </div>
+            <figcaption>Left: start order. Right: cleanup, which always runs once step 7 has begun (try / finally), even if start.sh fails.
+                <div class="legend"><span><i class="dot d-entry"></i>main.py step</span><span><i class="dot d-helper"></i>module / script step</span><span><i class="dot d-result"></i>cleanup</span></div>
+            </figcaption>
+        </figure>
+
+        <ul class="notes">
+            <li id="note-s1"><b>1</b> · <code>parse_args()</code>: flags <code>--listen --client --target --gateway --upstream</code>.</li>
+            <li id="note-s2"><b>2</b> · also in <code>parse_args()</code>: <code>--target</code> needs <code>--gateway</code>; ARP mode needs root, else exit with a message.</li>
+            <li id="note-s3"><b>3</b> · <code>raise_keyboard_interrupt</code> is the SIGTERM handler, so <code>kill</code> cleans up exactly like Ctrl+C.</li>
+            <li id="note-s4"><b>4</b> · <code>AdFilter(client, upstream)</code> calls <code>load_rules()</code> in rules.py: 87,679 rules into a set.</li>
+            <li id="note-s5"><b>5</b> · listens on <code>0.0.0.0</code> in ARP mode, else <code>127.0.0.1</code> (or <code>--listen</code>).</li>
+            <li id="note-s6"><b>6</b> · <code>from arp import ArpSpoofer</code> happens here, then <code>ArpSpoofer(target, gateway)</code>; stops if a MAC is missing.</li>
+            <li id="note-s7"><b>7</b> · runs <code>bash redirect/start.sh &lt;target&gt; 5453</code>: forwarding on + UDP 53 → 5453 redirect. Steps 7–9 sit inside <code>try</code>, so if start.sh fails halfway, cleanup B–D still runs and nothing is left switched on.</li>
+            <li id="note-s8"><b>8</b> · spoof every 2 s in the background.</li>
+            <li id="note-s9"><b>9</b> · blocks here until Ctrl+C / SIGTERM.</li>
+            <li id="note-sa"><b>A</b> · <code>server.server.server_close()</code>.</li>
+            <li id="note-sb"><b>B</b> · sets the stop event, the spoof loop ends.</li>
+            <li id="note-sc"><b>C</b> · sends the true ARP replies 3 times, 0.3 s apart.</li>
+            <li id="note-sd"><b>D</b> · runs <code>bash redirect/stop.sh &lt;target&gt; 5453</code>: deletes the iptables rules, <code>ip_forward=0</code>.</li>
+        </ul>
+    </section>
+
+    <!-- 4 -->
+    <section id="query">
+        <h2>4 · One DNS question inside AdFilter.resolve</h2>
+        <p>Every query walks down the checks; the first "no" or "hit" decides the reply.</p>
+
+        <figure>
+            <div class="scroll">
+                <svg viewBox="0 0 820 550" role="img" aria-label="Decision flow: wrong client gets REFUSED, malformed query gets FORMERR, is_blocked hit gets 0.0.0.0, otherwise ask_upstream; a valid reply is returned, errors or bad replies give SERVFAIL.">
+                    <rect class="frame" x="20" y="300" width="420" height="164" rx="10"/>
+                    <text class="frame-label" x="30" y="388">upstream.py</text>
+
+                    <a href="#note-q-in"><g class="entry"><rect x="130" y="20" width="300" height="46" rx="8"/><text x="280" y="48">DNS query in</text></g></a>
+                    <a href="#note-q-client"><g class="helper"><rect x="130" y="90" width="300" height="46" rx="8"/><text x="280" y="118">From allowed client?</text></g></a>
+                    <a href="#note-q-form"><g class="helper"><rect x="130" y="160" width="300" height="46" rx="8"/><text x="280" y="188">One normal IN query?</text></g></a>
+                    <a href="#note-q-blocked"><g class="helper"><rect x="130" y="226" width="300" height="54" rx="8"/><text x="280" y="248">is_blocked(name)?</text><text class="sub" x="280" y="268">rules.py · walks parents</text></g></a>
+                    <a href="#note-q-up"><g class="ext"><rect x="130" y="314" width="300" height="52" rx="8"/><text x="280" y="336">ask_upstream()</text><text class="sub" x="280" y="356">timeout 3 s · IPv6 if it has ':'</text></g></a>
+                    <a href="#note-q-check"><g class="helper"><rect x="130" y="390" width="300" height="52" rx="8"/><text x="280" y="412">Reply checks out?</text><text class="sub" x="280" y="432">qr flag · same id · same question</text></g></a>
+                    <a href="#note-q-ok"><g class="result"><rect x="130" y="488" width="300" height="46" rx="8"/><text x="280" y="516">Return upstream answer</text></g></a>
+
+                    <a href="#note-q-refused"><g class="result"><rect x="540" y="90" width="260" height="46" rx="8"/><text x="670" y="118">REFUSED</text></g></a>
+                    <a href="#note-q-formerr"><g class="result"><rect x="540" y="160" width="260" height="46" rx="8"/><text x="670" y="188">FORMERR</text></g></a>
+                    <a href="#note-q-hit"><g class="result"><rect x="540" y="226" width="260" height="54" rx="8"/><text x="670" y="248">A 0.0.0.0 · AAAA ::</text><text class="sub" x="670" y="268">other types: empty · log</text></g></a>
+                    <a href="#note-q-servfail"><g class="result"><rect x="540" y="393" width="260" height="46" rx="8"/><text x="670" y="421">SERVFAIL</text></g></a>
+
+                    <path class="wire" d="M280 66 V87"/>
+                    <path class="wire" d="M280 136 V157"/>
+                    <text class="label left" x="290" y="152">yes</text>
+                    <path class="wire" d="M280 206 V223"/>
+                    <text class="label left" x="290" y="220">yes</text>
+                    <path class="wire" d="M280 280 V311"/>
+                    <text class="label tag left" x="290" y="296">miss</text>
+                    <path class="wire" d="M280 366 V387"/>
+                    <path class="wire" d="M280 442 V485"/>
+                    <text class="label left" x="290" y="480">yes</text>
+
+                    <path class="wire" d="M430 113 H536"/>
+                    <text class="label" x="483" y="104">no</text>
+                    <path class="wire" d="M430 183 H536"/>
+                    <text class="label" x="483" y="174">no</text>
+                    <path class="wire" d="M430 253 H536"/>
+                    <text class="label" x="483" y="244">hit</text>
+                    <path class="wire" d="M430 340 L580 389"/>
+                    <text class="label tag" x="540" y="344">error / timeout</text>
+                    <path class="wire" d="M430 416 H536"/>
+                    <text class="label" x="483" y="434">no</text>
+                </svg>
+            </div>
+            <figcaption>Orange = a check, green = the reply that goes back. Frame = work done inside <code>ask_upstream()</code>; it returns <code>None</code> on error or a bad reply.
+                <div class="legend"><span><i class="dot d-entry"></i>input</span><span><i class="dot d-helper"></i>check</span><span><i class="dot d-result"></i>reply</span><span><i class="dot d-ext"></i>external</span></div>
+            </figcaption>
+        </figure>
+
+        <div class="walk" aria-label="Example of is_blocked() walking parent domains">
+            <span>is_blocked() walks up:</span>
+            <code>ads.x.doubleclick.net</code><span>→</span><code>x.doubleclick.net</code><span>→</span><code class="hit">doubleclick.net ✓ hit</code>
+        </div>
+
+        <ul class="notes">
+            <li id="note-q-in"><b>Query in</b> · dnslib calls <code>resolve(request, handler)</code> once per UDP packet.</li>
+            <li id="note-q-client"><b>Allowed client?</b> · only the target (or <code>--client</code>) may ask, so VM 1 is not an open resolver.</li>
+            <li id="note-q-refused"><b>REFUSED</b> · reply for any other sender.</li>
+            <li id="note-q-form"><b>Normal query?</b> · opcode QUERY, exactly one question, class IN.</li>
+            <li id="note-q-formerr"><b>FORMERR</b> · reply for anything odd.</li>
+            <li id="note-q-blocked"><b>is_blocked(domain, rules)</b> · in rules.py; checks the name, then each parent, against the rule set.</li>
+            <li id="note-q-hit"><b>Hit</b> · <code>A 0.0.0.0</code> or <code>AAAA ::</code>; other types get an empty answer. Logs "blocked".</li>
+            <li id="note-q-up"><b>ask_upstream(request, upstream)</b> · in upstream.py; <code>request.send(upstream, timeout=3, ipv6=…)</code>. On <code>OSError</code> / <code>DNSError</code> it logs and returns <code>None</code>.</li>
+            <li id="note-q-check"><b>Checks out?</b> · <code>qr</code> set, same id, same questions; else <code>None</code>. Stops spoofed or stray replies.</li>
+            <li id="note-q-ok"><b>Return answer</b> · the real upstream reply goes back to the target.</li>
+            <li id="note-q-servfail"><b>SERVFAIL</b> · <code>ask_upstream()</code> gave <code>None</code>: timeout, error, or bad reply.</li>
+        </ul>
+    </section>
+
+    <!-- 5 -->
+    <section id="design">
+        <h2>5 · How each part is designed and built</h2>
+        <p>Each part: the idea behind it, then how the code does it.</p>
+
+        <div class="card">
+            <h3>ARP spoofer · <code>arp/arp.py</code> + <code>arp/packets.py</code></h3>
+            <div class="arp-pair" aria-label="VM 2 ARP table entry for the gateway, during spoofing and after restore">
+                <div class="during"><b>VM 2 ARP table · while spoofing</b><code>192.168.128.1 → 52:54:00:27:97:34</code><br>= VM 1</div>
+                <div class="after"><b>VM 2 ARP table · after restore</b><code>192.168.128.1 → 5e:e9:1e:1c:3f:65</code><br>= real gateway</div>
+            </div>
+            <dl>
+                <dt class="design">Design</dt>
+                <dd><ul>
+                    <li>Target needs no setup: poison both ARP tables, so replies also pass VM 1.</li>
+                    <li>Re-send every 2 s (real ARP would overwrite it); restore true MACs on exit.</li>
+                </ul></dd>
+                <dt class="impl">Build</dt>
+                <dd><ul>
+                    <li><code>send_fake_reply(iface, who_ip, who_mac, claim_ip)</code> in packets.py: <code>ARP(op=2, psrc=claim_ip, pdst=who_ip, hwdst=who_mac)</code>; <code>hwsrc</code> left default = VM 1's MAC.</li>
+                    <li><code>iface</code> = <code>conf.route.route(target)[0]</code>: with two network cards, scapy's default card may not reach the target, so every send uses the card the routing table picks.</li>
+                    <li><code>run()</code> loops on a <code>threading.Event</code>: <code>wait(interval)</code> so stop is instant.</li>
+                    <li><code>restore()</code> calls <code>send_true_reply(…, claim_mac)</code> both ways, 3×, 0.3 s apart.</li>
+                </ul></dd>
+            </dl>
+        </div>
+
+        <div class="card">
+            <h3>Traffic redirect · <code>redirect/start.sh</code> / <code>stop.sh</code></h3>
+            <dl>
+                <dt class="design">Design</dt>
+                <dd><ul>
+                    <li>Let the kernel move packets; only DNS goes to Python, the rest is forwarded.</li>
+                    <li>Server stays on unprivileged port 5453 (optional 2nd argument, default 5453).</li>
+                </ul></dd>
+                <dt class="impl">Build</dt>
+                <dd><ul>
+                    <li><code>sysctl -w net.ipv4.ip_forward=1</code></li>
+                    <li><code>iptables -t nat -A PREROUTING -s TARGET -p udp --dport 53 -j REDIRECT --to-ports PORT</code></li>
+                    <li>MASQUERADE on the uplink from <code>ip route show default</code>. stop.sh: checks the target arg, same rules with <code>-D … || true</code>, safe to re-run.</li>
+                </ul></dd>
+            </dl>
+        </div>
+
+        <div class="card">
+            <h3>DNS filter · <code>dns_filter/</code></h3>
+            <dl>
+                <dt class="design">Design</dt>
+                <dd><ul>
+                    <li>Plain set lookup, a few checks per query; parents match, so one rule covers all subdomains.</li>
+                    <li>Return <code>0.0.0.0</code> / <code>::</code> (not NXDOMAIN) so apps fail fast. Answer only the allowed client.</li>
+                </ul></dd>
+                <dt class="impl">Build</dt>
+                <dd><ul>
+                    <li><code>AdFilter</code> in dns_filter.py subclasses dnslib <code>BaseResolver</code>.</li>
+                    <li>rules.py: <code>load_rules()</code> keeps hosts lines starting <code>0.0.0.0</code> (ValueError if none); <code>is_blocked()</code> strips one label at a time with <code>partition(".")</code>.</li>
+                    <li>upstream.py: <code>ask_upstream()</code> sends with timeout 3 s, keeps only replies with qr, same id, same questions; <code>None</code> → SERVFAIL.</li>
+                </ul></dd>
+            </dl>
+        </div>
+
+        <div class="card">
+            <h3>Orchestrator · <code>main.py</code> <code>main()</code></h3>
+            <dl>
+                <dt class="design">Design</dt>
+                <dd><ul>
+                    <li>One command starts and stops everything; cleanup must always run so the network isn't left broken.</li>
+                    <li>DNS-only mode must run without scapy, so arp is imported only in ARP mode.</li>
+                </ul></dd>
+                <dt class="impl">Build</dt>
+                <dd><ul>
+                    <li><code>parse_args()</code> checks; <code>raise_keyboard_interrupt</code> maps SIGTERM to <code>KeyboardInterrupt</code>.</li>
+                    <li>Spoofer in a daemon thread; <code>DNSServer.start()</code> blocks the main thread.</li>
+                    <li><code>run_redirect_script()</code> runs <code>bash redirect/&lt;script&gt; &lt;target&gt; 5453</code> (path relative to main.py).</li>
+                    <li><code>try / finally</code>: stop → restore → stop.sh.</li>
+                </ul></dd>
+            </dl>
+        </div>
+
+        <div class="card">
+            <h3>Scanner · <code>scan()</code> in <code>arp/arp.py</code></h3>
+            <dl>
+                <dt class="design">Design</dt>
+                <dd><ul><li>Find the target and gateway IP + MAC before running: <code>python3 -m arp scan &lt;network&gt;</code>.</li></ul></dd>
+                <dt class="impl">Build</dt>
+                <dd><ul>
+                    <li>One broadcast <code>Ether(dst="ff:ff:ff:ff:ff:ff")/ARP(pdst=[all hosts])</code> via <code>srp(timeout=2)</code>.</li>
+                    <li>Returns sorted <code>(ip, mac)</code> pairs; <code>__main__.py</code> prints them.</li>
+                </ul></dd>
+            </dl>
+        </div>
+
+        <div class="card">
+            <h3>Test client · <code>tools/check.py</code></h3>
+            <dl>
+                <dt class="design">Design</dt>
+                <dd><ul><li>Repeatable black-box test from the victim side; same script for both modes (port 5453 or 53). Standard library only.</li></ul></dd>
+                <dt class="impl">Build</dt>
+                <dd><ul>
+                    <li>20 ad + 20 normal domains × 3 rounds; <code>query()</code> runs <code>dig +short</code>.</li>
+                    <li><code>classify()</code> → blocked / allowed / error → <code>data/block_test.csv</code>.</li>
+                    <li>Prints N/120; exit code 1 on any miss.</li>
+                </ul></dd>
+            </dl>
+        </div>
+    </section>
+
+    <!-- 6 -->
+    <section id="functions">
+        <h2>6 · Function reference</h2>
+        <p>Every function, what it does, and who calls it.</p>
+
+        <h3>main.py</h3>
+        <table>
+            <thead><tr><th>Function</th><th>What it does</th><th>Called by</th></tr></thead>
+            <tbody>
+                <tr><td><code>main()</code></td><td>startup + cleanup (<a href="#startup">section 3</a>)</td><td>you</td></tr>
+                <tr><td><code>parse_args()</code></td><td>reads the flags; <code>--target</code> needs <code>--gateway</code> and root</td><td>main</td></tr>
+                <tr><td><code>raise_keyboard_interrupt(signum, frame)</code></td><td>turns SIGTERM into KeyboardInterrupt</td><td>OS signal</td></tr>
+                <tr><td><code>run_redirect_script(script, target)</code></td><td>runs <code>bash redirect/&lt;script&gt; &lt;target&gt; 5453</code>, fails loudly on error</td><td>main</td></tr>
+            </tbody>
+        </table>
+
+        <h3>dns_filter/dns_filter.py</h3>
+        <table>
+            <thead><tr><th>Function</th><th>What it does</th><th>Called by</th></tr></thead>
+            <tbody>
+                <tr><td><code>AdFilter.__init__(client, upstream)</code></td><td>stores client + upstream, loads the rule set</td><td>main.py</td></tr>
+                <tr><td><code>AdFilter.resolve(request, handler)</code></td><td>answers one DNS query (<a href="#query">section 4</a>)</td><td>dnslib DNSServer</td></tr>
+            </tbody>
+        </table>
+
+        <h3>dns_filter/rules.py</h3>
+        <table>
+            <thead><tr><th>Function</th><th>What it does</th><th>Called by</th></tr></thead>
+            <tbody>
+                <tr><td><code>load_rules()</code></td><td>reads <code>HOSTS_FILE</code> (data/hosts) lines <code>0.0.0.0 domain</code> into a set; ValueError if empty</td><td>AdFilter.__init__</td></tr>
+                <tr><td><code>is_blocked(domain, rules)</code></td><td>true if the domain or any parent is in the set</td><td>resolve</td></tr>
+            </tbody>
+        </table>
+
+        <h3>dns_filter/upstream.py</h3>
+        <table>
+            <thead><tr><th>Function</th><th>What it does</th><th>Called by</th></tr></thead>
+            <tbody>
+                <tr><td><code>ask_upstream(request, upstream)</code></td><td>sends the query (3 s, IPv6 if <code>:</code>), returns a matching DNSRecord or <code>None</code></td><td>resolve</td></tr>
+            </tbody>
+        </table>
+
+        <h3>arp/arp.py</h3>
+        <table>
+            <thead><tr><th>Function</th><th>What it does</th><th>Called by</th></tr></thead>
+            <tbody>
+                <tr><td><code>ArpSpoofer.__init__(target, gateway)</code></td><td>gets both MACs with getmacbyip; ValueError if missing</td><td>main.py, arp/__main__.py</td></tr>
+                <tr><td><code>run(interval=2.0)</code></td><td>sends both fake replies, waits, repeats until stopped</td><td>thread from main.py; arp/__main__.py</td></tr>
+                <tr><td><code>stop()</code></td><td>sets the stop event</td><td>cleanup</td></tr>
+                <tr><td><code>restore()</code></td><td>3 rounds of true replies, 0.3 s apart</td><td>cleanup</td></tr>
+                <tr><td><code>scan(network)</code></td><td>broadcast ARP to every host on the card that routes to the network, return sorted (ip, mac)</td><td>arp/__main__.py</td></tr>
+            </tbody>
+        </table>
+
+        <h3>arp/packets.py</h3>
+        <table>
+            <thead><tr><th>Function</th><th>What it does</th><th>Called by</th></tr></thead>
+            <tbody>
+                <tr><td><code>send_fake_reply(iface, who_ip, who_mac, claim_ip)</code></td><td>tells who "claim_ip is at my MAC" (hwsrc left default), sent on <code>iface</code></td><td>run</td></tr>
+                <tr><td><code>send_true_reply(iface, who_ip, who_mac, claim_ip, claim_mac)</code></td><td>tells who "claim_ip is at claim_mac", sent on <code>iface</code></td><td>restore</td></tr>
+            </tbody>
+        </table>
+
+        <h3>arp/__main__.py</h3>
+        <table>
+            <thead><tr><th>Function</th><th>What it does</th><th>Called by</th></tr></thead>
+            <tbody>
+                <tr><td><code>main()</code></td><td>CLI: <code>scan &lt;network&gt;</code> prints IP + MAC; <code>spoof --target --gateway</code> runs until Ctrl+C, then restores</td><td>you (<code>python3 -m arp</code>)</td></tr>
+            </tbody>
+        </table>
+
+        <h3>tools/check.py</h3>
+        <table>
+            <thead><tr><th>Function</th><th>What it does</th><th>Called by</th></tr></thead>
+            <tbody>
+                <tr><td><code>main()</code></td><td>3 rounds × 40 domains (20 ad, 20 normal) → data/block_test.csv, prints N/120, exit 1 on any miss</td><td>you</td></tr>
+                <tr><td><code>query(server, domain, port)</code></td><td>runs <code>dig +short</code>, returns the answer or ERROR</td><td>main</td></tr>
+                <tr><td><code>classify(answer)</code></td><td>blocked (<code>0.0.0.0</code>) / allowed (an IPv4) / error</td><td>main</td></tr>
+            </tbody>
+        </table>
+
+        <h3>tools/self_check.py</h3>
+        <table>
+            <thead><tr><th>Function</th><th>What it does</th><th>Called by</th></tr></thead>
+            <tbody>
+                <tr><td><code>main()</code></td><td>no network: blocked A → 0.0.0.0, AAAA → ::, MX → empty, wrong client → REFUSED, odd query → FORMERR</td><td>you</td></tr>
+                <tr><td><code>ask(resolver, domain, qtype)</code></td><td>builds one query and calls <code>AdFilter.resolve</code> with a fake sender</td><td>main</td></tr>
+            </tbody>
+        </table>
+
+        <h3>redirect/ scripts</h3>
+        <table>
+            <thead><tr><th>Script</th><th>What it does</th></tr></thead>
+            <tbody>
+                <tr><td><code>start.sh &lt;target&gt; [port]</code></td><td>ip_forward=1; PREROUTING REDIRECT udp 53 from target → port (default 5453); POSTROUTING MASQUERADE on the uplink</td></tr>
+                <tr><td><code>stop.sh &lt;target&gt; [port]</code></td><td>deletes both rules (safe to re-run); ip_forward=0</td></tr>
+            </tbody>
+        </table>
+    </section>
+
+    <!-- 7 -->
+    <section id="data">
+        <h2>7 · Data files</h2>
+        <p>One input list, the rest are test evidence.</p>
+        <table>
+            <thead><tr><th>File</th><th>What</th></tr></thead>
+            <tbody>
+                <tr><td><code>data/hosts</code></td><td>block list, 87,679 rules (StevenBlack, 2026-12-09)</td></tr>
+                <tr><td><code>data/block_test.csv</code></td><td>DNS-only test, 120 rows</td></tr>
+                <tr><td><code>data/arp_test.csv</code></td><td>transparent-path test, 120 rows</td></tr>
+                <tr><td><code>data/arp_during.txt</code> / <code>arp_after.txt</code></td><td>VM 2 ARP table while spoofing / after restore</td></tr>
+                <tr><td><code>data/arp_dns_capture.pcap</code></td><td>Wireshark capture: fake replies, blocked query, restore</td></tr>
+                <tr><td><code>data/arp_adblock.log</code></td><td>run log</td></tr>
+            </tbody>
+        </table>
+    </section>
+
+    <!-- 8 -->
+    <section id="run">
+        <h2>8 · How to run</h2>
+        <p>Run every command from the project folder.</p>
+        <h3>ARP mode on VM 1</h3>
+        <pre><code>sudo env PYTHONPATH=vendor python3 main.py --target 192.168.128.5 --gateway 192.168.128.1</code></pre>
+        <h3>DNS-only on VM 1</h3>
+        <pre><code>PYTHONPATH=vendor python3 main.py --listen 192.168.128.2 --client 192.168.128.5</code></pre>
+        <h3>ARP tools alone</h3>
+        <pre><code>sudo env PYTHONPATH=vendor python3 -m arp scan 192.168.128.0/24
+sudo env PYTHONPATH=vendor python3 -m arp spoof --target 192.168.128.5 --gateway 192.168.128.1</code></pre>
+        <h3>Redirect by hand</h3>
+        <pre><code>sudo bash redirect/start.sh 192.168.128.5
+sudo bash redirect/stop.sh 192.168.128.5</code></pre>
+        <h3>Test from VM 2</h3>
+        <pre><code>python3 tools/check.py 192.168.128.1 53   # transparent path
+python3 tools/check.py 192.168.128.2      # direct, port 5453</code></pre>
+        <h3>Offline self-check (any machine)</h3>
+        <pre><code>PYTHONPATH=vendor python3 -m tools.self_check</code></pre>
+    </section>
+
+    <!-- 9 -->
+    <section id="limits">
+        <h2>9 · Known limits</h2>
+        <p>What this design cannot catch.</p>
+        <ul class="notes">
+            <li><b>Bypass</b> · IPv6, DoH and Private Relay skip ARP + UDP 53.</li>
+            <li><b>ARP race</b> · the gateway re-announcing its real MAC overwrites the spoof (so it is re-sent every 2 s).</li>
+            <li><b>UDP only</b> · no TCP DNS.</li>
+            <li><b>Same-domain ads</b> · ads served from the content's own domain (e.g. YouTube) can't be blocked by DNS.</li>
+        </ul>
+    </section>
+</body>
+</html>
