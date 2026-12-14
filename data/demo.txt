@@ -1,0 +1,79 @@
+$ dig @192.168.128.2 -p 5453 +short doubleclick.net
+0.0.0.0
+
+$ dig @192.168.128.2 -p 5453 +short www.cna.com.tw
+34.160.71.205
+
+$ dig @192.168.128.2 -p 5453 +short ads.facebook.com
+www.facebook.com.
+star-mini.c10r.facebook.com.
+57.144.92.1
+
+$ python3 check.py 192.168.128.2
+1 ads.facebook.com allowed www.facebook.com. star-mini.c10r.facebook.com. 57.144.92.1
+2 ads.facebook.com allowed www.facebook.com. star-mini.c10r.facebook.com. 57.144.92.1
+3 ads.facebook.com allowed www.facebook.com. star-mini.c10r.facebook.com. 57.144.92.1
+117/120
+
+VM 1
+DNS 192.168.128.2:5453 | client 192.168.128.5 | 87679 rules
+已阻擋 doubleclick.net.
+已阻擋 doubleclick.net.
+已阻擋 googleadservices.com.
+已阻擋 googlesyndication.com.
+已阻擋 adservice.google.com.
+已阻擋 securepubads.g.doubleclick.net.
+已阻擋 pagead2.googlesyndication.com.
+已阻擋 ad.doubleclick.net.
+已阻擋 ads.pubmatic.com.
+已阻擋 adserver.adtech.de.
+已阻擋 ads.yahoo.com.
+已阻擋 ads.twitter.com.
+已阻擋 ads.linkedin.com.
+已阻擋 ads.reddit.com.
+已阻擋 ads.youtube.com.
+已阻擋 static.ads-twitter.com.
+已阻擋 adclick.g.doubleclick.net.
+已阻擋 googleads.g.doubleclick.net.
+已阻擋 ad.doubleclick.com.
+已阻擋 adform.net.
+已阻擋 doubleclick.net.
+已阻擋 googleadservices.com.
+已阻擋 googlesyndication.com.
+已阻擋 adservice.google.com.
+已阻擋 securepubads.g.doubleclick.net.
+已阻擋 pagead2.googlesyndication.com.
+已阻擋 ad.doubleclick.net.
+已阻擋 ads.pubmatic.com.
+已阻擋 adserver.adtech.de.
+已阻擋 ads.yahoo.com.
+已阻擋 ads.twitter.com.
+已阻擋 ads.linkedin.com.
+已阻擋 ads.reddit.com.
+已阻擋 ads.youtube.com.
+已阻擋 static.ads-twitter.com.
+已阻擋 adclick.g.doubleclick.net.
+已阻擋 googleads.g.doubleclick.net.
+已阻擋 ad.doubleclick.com.
+已阻擋 adform.net.
+已阻擋 doubleclick.net.
+已阻擋 googleadservices.com.
+已阻擋 googlesyndication.com.
+已阻擋 adservice.google.com.
+已阻擋 securepubads.g.doubleclick.net.
+已阻擋 pagead2.googlesyndication.com.
+已阻擋 ad.doubleclick.net.
+已阻擋 ads.pubmatic.com.
+已阻擋 adserver.adtech.de.
+已阻擋 ads.yahoo.com.
+已阻擋 ads.twitter.com.
+已阻擋 ads.linkedin.com.
+已阻擋 ads.reddit.com.
+已阻擋 ads.youtube.com.
+已阻擋 static.ads-twitter.com.
+已阻擋 adclick.g.doubleclick.net.
+已阻擋 googleads.g.doubleclick.net.
+已阻擋 ad.doubleclick.com.
+已阻擋 adform.net.
+DNS 已停止
+
